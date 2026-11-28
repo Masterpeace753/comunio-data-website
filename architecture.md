@@ -44,6 +44,11 @@ flowchart LR
   Vercel-Projekt-/Team-Muster freigegeben.
 - **Backend und Datenpipeline:** getrennte FastAPI- und Ingest-Container auf
   dem Linux-VPS.
+- **Transfermarkt:** Der Ingest liest den community- und benutzerbezogenen
+  Comunio-Exchange-Market zusammen mit den Spielerdaten. PostgreSQL speichert
+  pro UTC-Tag den letzten vollstaendigen Markt inklusive leerer Snapshots.
+  Die API verknuepft Angebote mit Spielerstammdaten und Marktwerten; die
+  Anzeige ist nur so aktuell wie der letzte erfolgreiche Ingest.
 - **Persistenz:** PostgreSQL als Compose-Service mit persistentem Volume.
 - **Eingang:** Caddy ist der einzige Compose-Service mit veröffentlichten
   HTTP(S)-Host-Ports. Er bedient HTTPS auf Port 443 sowie

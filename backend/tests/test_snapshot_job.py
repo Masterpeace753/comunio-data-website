@@ -82,8 +82,16 @@ def test_live_snapshot_separates_club_from_comunio_owner(monkeypatch) -> None:
         ],
     }
     client._session = Mock()
-    client._session.get.return_value = response
+    market_response = Mock(status_code=200)
+    market_response.json.return_value = {"items": [{
+        "_embedded": {
+            "player": {"id": 1, "recommendedPrice": "1200"},
+            "owner": {"id": 99, "name": "Mein Team"},
+        },
+    }]}
+    client._session.get.side_effect = [response, market_response]
     client._community_id = "1"
+    client._user_id = "99"
 
     snapshot = client.normalize_snapshot(client.fetch_snapshot())
 
@@ -95,6 +103,7 @@ def test_live_snapshot_separates_club_from_comunio_owner(monkeypatch) -> None:
     assert snapshot["players"][1]["last_points"] is None
     assert snapshot["players"][1]["club_name"] == "Anderer Club"
     assert snapshot["players"][1]["team_comunio_id"] is None
+    assert snapshot["transfermarket"] == [{"comunio_player_id": 1, "price_eur": 1200, "owner_name": "Mein Team"}]
 
 
 @pytest.mark.parametrize(
@@ -191,8 +200,11 @@ def test_live_snapshot_uses_start_pagination_to_fetch_all_players(monkeypatch) -
         responses.append(response)
 
     client._session = Mock()
-    client._session.get.side_effect = responses
+    market_response = Mock(status_code=200)
+    market_response.json.return_value = {"items": []}
+    client._session.get.side_effect = responses + [market_response]
     client._community_id = "1"
+    client._user_id = "99"
 
     snapshot = client.fetch_snapshot()
 
@@ -200,10 +212,33 @@ def test_live_snapshot_uses_start_pagination_to_fetch_all_players(monkeypatch) -
     assert len(snapshot["market_values"]) == 539
     assert len(snapshot["teams"]) == 1
     assert all(player["team_comunio_id"] == 99 for player in snapshot["players"])
-    assert [call.kwargs["params"]["start"] for call in client._session.get.call_args_list] == [
+    player_calls = client._session.get.call_args_list[:-1]
+    assert [call.kwargs["params"]["start"] for call in player_calls] == [
         0, 100, 200, 300, 400, 500
     ]
-    assert all("offset" not in call.kwargs["params"] for call in client._session.get.call_args_list)
+    assert all("offset" not in call.kwargs["params"] for call in player_calls)
+    assert client._session.get.call_args.args[0].endswith("/communities/1/users/99/exchangemarket")
+    assert snapshot["transfermarket"] == []
+
+
+@pytest.mark.parametrize("market", [{}, {"items": None}, {"items": [], "hasMore": True}, {"items": [{}]}, {"items": [
+    {"_embedded": {"player": {"id": 999}, "owner": {"name": "Computer"}}}
+]}])
+def test_invalid_market_response_fails_instead_of_saving_empty_or_partial_data(monkeypatch, market) -> None:
+    monkeypatch.delenv("COMUNIO_SNAPSHOT_FILE", raising=False)
+    client = ComunioPyClient(load_settings())
+    players = Mock(status_code=200)
+    players.json.return_value = {"totalHits": 1, "tradables": [
+        {"id": 1, "name": "Spieler", "position": "STRIKER"}
+    ]}
+    response = Mock(status_code=200)
+    response.json.return_value = market
+    client._session = Mock()
+    client._session.get.side_effect = [players, response]
+    client._community_id = "1"
+    client._user_id = "2"
+    with pytest.raises(ComunioSnapshotError):
+        client.fetch_snapshot()
 
 
 def test_live_snapshot_fails_when_pagination_repeats_a_full_page(monkeypatch) -> None:

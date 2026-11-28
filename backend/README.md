@@ -74,8 +74,11 @@ python scripts/benchmark_api.py
 The API contract is available at `http://127.0.0.1:8000/docs` and uses the versioned
 read-only routes under `/api/v1`. `/health/live` does not require a database connection;
 `/health/ready` verifies database connectivity. API pagination is bounded to a maximum
-`limit` of 100. The transfer-market route returns an empty page until the ingest pipeline
-populates `transfermarket_snapshots`. Set `API_ALLOWED_ORIGINS` to a comma-separated
+`limit` of 100. The transfer-market route exposes the latest successful market capture,
+including an empty capture. The live ingest fetches Comunio's community exchange market
+alongside the player snapshot; this is not a real-time feed. Apply migration
+`007_transfermarket_capture.sql` before deploying the updated API and ingest.
+Set `API_ALLOWED_ORIGINS` to a comma-separated
 allowlist containing the Vercel production origin, for example
 `https://comunio-data.vercel.app`. To allow Vercel branch-preview logins without
 adding every PR URL individually, set both `API_VERCEL_PREVIEW_PROJECT_SLUG`

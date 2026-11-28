@@ -215,7 +215,7 @@ Die AP-11-API liest ausschliesslich aus den fachlichen Snapshot-Tabellen. Sie sc
 | Spieler       | `players`, `teams`, letzter Eintrag aus `market_values` | Filter nach Team, Position und Name; stabile Sortierung nach Name und ID                 |
 | Teams         | `teams`, `players`                                      | Filter nach Liga und Saison; `player_count` als Aggregat                                 |
 | Historie      | `market_values`                                         | Filter nach Spieler und Zeitraum; Sortierung nach `snapshot_date DESC`                   |
-| Transfermarkt | `transfermarket_snapshots`, `players`, `teams`          | Standard ist der neueste vorhandene Snapshot-Tag; leere Tabelle liefert eine leere Seite |
+| Transfermarkt | `transfermarket_captures`, `transfermarket_snapshots`, `players`, `teams`, `market_values` | Standard ist der neueste erfasste Snapshot-Tag, auch bei leerem Markt |
 
 Verbindliche API-Regeln:
 
@@ -225,7 +225,9 @@ Verbindliche API-Regeln:
 - Deltas werden nicht redundant gespeichert. AP-12 liefert die Rohhistorie mit additiven Feldern fuer Referenzdatum, Referenzwert, absolute und prozentuale Deltas.
 - Die neuen Referenz- und Delta-Felder sind bei fehlenden oder ungueltigen Referenzen nullable; bestehende Rohwertfelder und HTTP-Fehlerverhalten bleiben unveraendert.
 - `owner_name` aus dem Transfermarkt ist potenziell personenbezogen und darf erst nach einer fachlichen Freigabe oeffentlich verwendet werden.
-- Die aktuelle Ingest-Pipeline befuellt `transfermarket_snapshots` noch nicht. Der AP-11-Endpunkt liefert bis zur Ingest-Erweiterung einen validen leeren Datensatz statt fingierter Daten.
+- Der Live-Ingest liest den separaten Comunio-Endpunkt `/communities/{community_id}/users/{user_id}/exchangemarket`. `items` enthaelt die Angebote mit Spieler und Anbieter; `recommendedPrice` ist der Angebotspreis, nicht der Marktwert. Club und Punkte stammen aus `players`, der Marktwert aus dem neuesten `market_values`-Eintrag, wie in der Spielerliste.
+- `transfermarket_captures` markiert jeden erfolgreich erfassten UTC-Tag auch bei leerem Markt. Ein weiterer Lauf ersetzt atomar die Angebote desselben Tages; aeltere Tage bleiben erhalten. Fehlerhafte Antworten oder nicht zuordenbare Spieler lassen den Lauf fehlschlagen statt einen unvollstaendigen Markt zu speichern. Ohne einen Capture ist `snapshot_date` null.
+- Fixture-Snapshots koennen `transfermarket` als Array mit `comunio_player_id`, `price_eur` und `owner_name` angeben; ein leeres Array ist ein leerer Markt. Ohne dieses Feld bleibt der vorhandene Transfermarkt unveraendert.
 
 Empfohlene Indizes:
 

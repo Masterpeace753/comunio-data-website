@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import secrets
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import bcrypt
@@ -198,6 +198,49 @@ def test_snapshot_persists_points_when_capture_window_is_safe(postgres_connectio
     assert written == 1
     assert total_points == 5
     assert repositories.get_player_points(postgres_connection, player_id, "2026/27") == [(1, 5)]
+
+
+def test_transfermarket_snapshot_replaces_same_day_and_preserves_empty_capture(postgres_connection, monkeypatch) -> None:
+    snapshot = {
+        "teams": [],
+        "players": [
+            {"comunio_player_id": 1001, "name": "Spieler", "position": "ST", "club_name": "FC Test", "total_points": 12},
+            {"comunio_player_id": 1002, "name": "Anderer", "position": "TW"},
+        ],
+        "market_values": [{"comunio_player_id": 1001, "value_eur": 1000}],
+        "transfermarket": [{"comunio_player_id": 1001, "price_eur": 1200, "owner_name": "Computer"}],
+    }
+    run_manual_snapshot(postgres_connection, snapshot)
+    yesterday = datetime.now(UTC).date() - timedelta(days=1)
+    with postgres_connection.cursor() as cursor:
+        cursor.execute("SELECT id FROM players WHERE comunio_player_id = 1001")
+        player_id = cursor.fetchone()[0]
+        cursor.execute(
+            "INSERT INTO transfermarket_captures (snapshot_date, captured_at) VALUES (%s, now() - interval '1 day')",
+            (yesterday,),
+        )
+        cursor.execute(
+            """INSERT INTO transfermarket_snapshots (player_id, snapshot_date, captured_at, listed)
+               VALUES (%s, %s, now() - interval '1 day', TRUE)""",
+            (player_id, yesterday),
+        )
+    test_client = _client(postgres_connection, monkeypatch)
+    try:
+        body = test_client.get("/api/v1/transfermarket?listed=true").json()
+        assert body["total"] == 1
+        item = body["items"][0]
+        assert (item["club_name"], item["total_points"], item["current_value_eur"], item["price_eur"]) == ("FC Test", 12, 1000, 1200)
+        assert test_client.get(f"/api/v1/players/{item['player_id']}").status_code == 200
+
+        snapshot["transfermarket"] = []
+        run_manual_snapshot(postgres_connection, snapshot)
+        empty = test_client.get("/api/v1/transfermarket?listed=true").json()
+        assert empty["items"] == []
+        assert empty["total"] == 0
+        assert empty["snapshot_date"] == datetime.now(UTC).date().isoformat()
+        assert test_client.get(f"/api/v1/transfermarket?snapshot_date={yesterday.isoformat()}").json()["total"] == 1
+    finally:
+        api_app.app.dependency_overrides.clear()
 
 
 def test_total_points_migration_upgrades_existing_database(
