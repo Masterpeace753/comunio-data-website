@@ -194,6 +194,34 @@ def _upsert_player_points(
             )
 
 
+def _replace_transfermarket(conn: PgConnection, listings: list[dict], player_map: dict[int, int], run_id: int) -> None:
+    captured_at = dt.datetime.now(dt.UTC)
+    snapshot_date = captured_at.date()
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO transfermarket_captures(snapshot_date, captured_at, ingest_run_id)
+            VALUES (%s, %s, %s)
+            ON CONFLICT (snapshot_date) DO UPDATE
+            SET captured_at = EXCLUDED.captured_at, ingest_run_id = EXCLUDED.ingest_run_id
+            """,
+            (snapshot_date, captured_at, run_id),
+        )
+        cur.execute("DELETE FROM transfermarket_snapshots WHERE snapshot_date = %s", (snapshot_date,))
+        for listing in listings:
+            player_id = player_map.get(listing["comunio_player_id"])
+            if player_id is None:
+                raise ValueError("Transfer market player missing from snapshot")
+            cur.execute(
+                """
+                INSERT INTO transfermarket_snapshots
+                    (player_id, snapshot_date, captured_at, listed, price_eur, owner_name, ingest_run_id)
+                VALUES (%s, %s, %s, TRUE, %s, %s, %s)
+                """,
+                (player_id, snapshot_date, captured_at, listing["price_eur"], listing["owner_name"], run_id),
+            )
+
+
 def run_manual_snapshot(
     conn: PgConnection,
     normalized_snapshot: dict[str, list[dict]],
@@ -217,6 +245,8 @@ def run_manual_snapshot(
         team_map = _upsert_teams(conn, normalized_snapshot.get("teams", []))
         player_map = _upsert_players(conn, normalized_snapshot.get("players", []), team_map)
         written = _upsert_market_values(conn, normalized_snapshot.get("market_values", []), player_map, run_id)
+        if "transfermarket" in normalized_snapshot:
+            _replace_transfermarket(conn, normalized_snapshot["transfermarket"], player_map, run_id)
         if captured_at is not None:
             _upsert_player_points(
                 conn, normalized_snapshot.get("players", []), player_map,

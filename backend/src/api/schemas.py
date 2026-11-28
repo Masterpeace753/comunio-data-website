@@ -128,6 +128,9 @@ class TransferMarketItem(BaseModel):
     listed: bool
     price_eur: int | None
     owner_name: str | None
+    club_name: str | None
+    total_points: int | None
+    current_value_eur: int | None
 
 
 class TransferMarketResponse(BaseModel):

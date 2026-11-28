@@ -365,5 +365,5 @@ def transfermarket(
     listed: bool | None = None,
 ) -> TransferMarketResponse:
     rows, total, latest = repositories.list_transfermarket(connection, limit, offset, snapshot_date, listed)
-    items = [TransferMarketItem(player_id=row[0], player_name=row[1], position=row[2], team_id=row[3], team_name=row[4], snapshot_date=row[5], listed=row[6], price_eur=row[7], owner_name=row[8]) for row in rows]
+    items = [TransferMarketItem(player_id=row[0], player_name=row[1], position=row[2], team_id=row[3], team_name=row[4], snapshot_date=row[5], listed=row[6], price_eur=row[7], owner_name=row[8], club_name=row[9], total_points=row[10], current_value_eur=row[11]) for row in rows]
     return TransferMarketResponse(items=items, snapshot_date=latest, limit=limit, offset=offset, total=total)

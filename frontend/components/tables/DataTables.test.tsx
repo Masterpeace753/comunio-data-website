@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { PlayerTable } from "./DataTables";
+import { PlayerTable, TransferTable } from "./DataTables";
 
 afterEach(cleanup);
 
@@ -21,5 +21,19 @@ describe("PlayerTable", () => {
     expect(within(rows[1]).getByText("Mein Team")).toBeInTheDocument();
     expect(within(rows[1]).getByText("18")).toBeInTheDocument();
     expect(within(rows[2]).getAllByText("-")).toHaveLength(4);
+  });
+
+  it("shows market player details and links to the existing player page", () => {
+    render(<TransferTable showOwner={false} items={[{
+      player_id: 7, player_name: "Testspieler", position: "ST", club_name: "FC Test",
+      team_id: null, team_name: null, total_points: 0, current_value_eur: 1000,
+      snapshot_date: "2026-01-01", listed: true, price_eur: 1500, owner_name: "Computer",
+    }]}/>);
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent))
+      .toEqual(["Name", "Position", "Club", "Team", "Punkte", "Marktwert", "Angebotspreis"]);
+    expect(screen.getByRole("link", { name: "Testspieler" })).toHaveAttribute("href", "/spieler/7");
+    expect(screen.getByText("FC Test")).toBeInTheDocument();
+    expect(screen.getByText("0")).toBeInTheDocument();
+    expect(screen.queryByText("Computer")).not.toBeInTheDocument();
   });
 });

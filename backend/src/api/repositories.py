@@ -201,11 +201,15 @@ def list_transfermarket(connection: PgConnection, limit: int, offset: int, snaps
     date_parameter = snapshot_date
     query = """
         SELECT p.id, p.name, p.position, p.team_id, t.name, tm.snapshot_date,
-               tm.listed, tm.price_eur, tm.owner_name
+               tm.listed, tm.price_eur, tm.owner_name, p.club_name, p.total_points, mv.value_eur
         FROM transfermarket_snapshots AS tm
         JOIN players AS p ON p.id = tm.player_id
         LEFT JOIN teams AS t ON t.id = p.team_id
-        WHERE tm.snapshot_date = COALESCE(%s, (SELECT MAX(snapshot_date) FROM transfermarket_snapshots))
+        LEFT JOIN LATERAL (
+            SELECT value_eur FROM market_values
+            WHERE player_id = p.id ORDER BY snapshot_date DESC LIMIT 1
+        ) AS mv ON TRUE
+        WHERE tm.snapshot_date = COALESCE(%s, (SELECT MAX(snapshot_date) FROM transfermarket_captures))
           AND (%s IS NULL OR tm.listed = %s)
         ORDER BY tm.price_eur ASC NULLS LAST, p.name ASC, p.id ASC
         LIMIT %s OFFSET %s
@@ -216,10 +220,10 @@ def list_transfermarket(connection: PgConnection, limit: int, offset: int, snaps
         connection,
         """
         SELECT COUNT(*) FROM transfermarket_snapshots AS tm
-        WHERE tm.snapshot_date = COALESCE(%s, (SELECT MAX(snapshot_date) FROM transfermarket_snapshots))
+        WHERE tm.snapshot_date = COALESCE(%s, (SELECT MAX(snapshot_date) FROM transfermarket_captures))
           AND (%s IS NULL OR tm.listed = %s)
         """,
         parameters,
     )
-    latest = _execute_one(connection, "SELECT MAX(snapshot_date) FROM transfermarket_snapshots", ())
-    return rows, total, latest[0] if latest else None
+    latest = _execute_one(connection, "SELECT MAX(snapshot_date) FROM transfermarket_captures", ())
+    return rows, total, snapshot_date if snapshot_date is not None else (latest[0] if latest else None)

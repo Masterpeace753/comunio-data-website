@@ -61,6 +61,7 @@ def postgres_connection(migrated_postgres):
                 audit_log,
                 availability_events,
                 transfermarket_snapshots,
+                transfermarket_captures,
                 player_points,
                 market_values,
                 players,
@@ -101,6 +102,12 @@ def seeded_postgres(postgres_connection):
                 (%s, '2026-01-04', '2026-01-04T06:00:00Z', 900)
             """,
             (player_id, player_id, player_id),
+        )
+        cursor.execute(
+            """
+            INSERT INTO transfermarket_captures (snapshot_date, captured_at)
+            VALUES ('2026-01-04', '2026-01-04T06:00:00Z')
+            """
         )
         cursor.execute(
             """

@@ -102,7 +102,7 @@ class ComunioPyClient:
         if not isinstance(payload, dict):
             raise ComunioSnapshotError("Snapshot payload must be a JSON object")
 
-        for key in ("teams", "players", "market_values"):
+        for key in ("teams", "players", "market_values", "transfermarket"):
             value = payload.get(key, [])
             if not isinstance(value, list):
                 raise ComunioSnapshotError(f"Snapshot field '{key}' must be a JSON array")
@@ -210,11 +210,14 @@ class ComunioPyClient:
             if not path.exists():
                 raise ComunioSnapshotError(f"Snapshot file not found: {path}")
             payload = self._load_snapshot_payload(path)
-            return {
+            result = {
                 "teams": payload.get("teams", []),
                 "players": payload.get("players", []),
                 "market_values": payload.get("market_values", []),
             }
+            if "transfermarket" in payload:
+                result["transfermarket"] = payload["transfermarket"]
+            return result
 
         if self._session is None or not self._community_id:
             raise ComunioSnapshotError("Not logged in; call login() first")
@@ -287,10 +290,48 @@ class ComunioPyClient:
                 "value_eur": int(p.get("quotedprice") or 0),
             })
 
+        response = self._session.get(
+            f"{_API_BASE}/communities/{self._community_id}/users/{self._user_id}/exchangemarket",
+            timeout=30,
+        )
+        if response.status_code != 200:
+            raise ComunioSnapshotError(f"Failed to fetch transfer market ({response.status_code})")
+        market = response.json()
+        if not isinstance(market, dict) or not isinstance(market.get("items"), list):
+            raise ComunioSnapshotError("Invalid transfer market response")
+        if market.get("hasMore") is True:
+            raise ComunioSnapshotError("Incomplete transfer market response")
+        transfermarket = []
+        seen: set[int] = set()
+        player_ids = {player["comunio_player_id"] for player in players_out}
+        for item in market["items"]:
+            if not isinstance(item, dict) or not isinstance(item.get("_embedded"), dict):
+                raise ComunioSnapshotError("Invalid transfer market listing")
+            embedded = item["_embedded"]
+            player = embedded.get("player")
+            owner = embedded.get("owner")
+            if not isinstance(player, dict) or not isinstance(owner, dict):
+                raise ComunioSnapshotError("Invalid transfer market listing")
+            try:
+                if isinstance(player.get("id"), bool) or not isinstance(player.get("id"), (int, str)):
+                    raise ValueError
+                player_id = int(player["id"])
+            except (KeyError, TypeError, ValueError) as error:
+                raise ComunioSnapshotError("Invalid transfer market player id") from error
+            if player_id not in player_ids or player_id in seen:
+                raise ComunioSnapshotError("Transfer market player missing or duplicated in player snapshot")
+            seen.add(player_id)
+            transfermarket.append({
+                "comunio_player_id": player_id,
+                "owner_name": owner.get("name"),
+                "price_eur": player.get("recommendedPrice"),
+            })
+
         return {
             "teams": list(teams_seen.values()),
             "players": players_out,
             "market_values": market_values_out,
+            "transfermarket": transfermarket,
         }
 
     def normalize_snapshot(self, snapshot: dict[str, list[dict[str, Any]]]) -> dict[str, list[dict[str, Any]]]:
@@ -347,8 +388,36 @@ class ComunioPyClient:
                 }
             )
 
-        return {
+        result = {
             "teams": teams_out,
             "players": players_out,
             "market_values": values_out,
         }
+        if "transfermarket" in snapshot:
+            listings = []
+            seen_ids: set[int] = set()
+            player_ids = {player["comunio_player_id"] for player in players_out}
+            for listing in snapshot["transfermarket"]:
+                if not isinstance(listing, dict):
+                    raise ComunioSnapshotError("Invalid transfer market listing")
+                try:
+                    if isinstance(listing.get("comunio_player_id"), bool) or not isinstance(
+                        listing.get("comunio_player_id"), (int, str)
+                    ):
+                        raise ValueError
+                    player_id = int(listing["comunio_player_id"])
+                    raw_price = listing.get("price_eur")
+                    if raw_price is not None and (isinstance(raw_price, bool) or not isinstance(raw_price, (int, str))):
+                        raise ValueError
+                    price = None if raw_price is None or raw_price == -1 or raw_price == "-1" else int(raw_price)
+                except (KeyError, TypeError, ValueError) as error:
+                    raise ComunioSnapshotError("Invalid transfer market listing") from error
+                owner = listing.get("owner_name")
+                if player_id not in player_ids or player_id in seen_ids or (price is not None and price < 0):
+                    raise ComunioSnapshotError("Invalid or duplicate transfer market player")
+                if owner is not None and not isinstance(owner, str):
+                    raise ComunioSnapshotError("Invalid transfer market owner")
+                seen_ids.add(player_id)
+                listings.append({"comunio_player_id": player_id, "price_eur": price, "owner_name": owner})
+            result["transfermarket"] = listings
+        return result

@@ -165,10 +165,11 @@ Ziel: schneller Ueberblick, angelehnt an das Referenzdesign (KPI-Kacheln oben, z
 
 ### 4.6 Transfermarkt (`/transfermarkt`)
 
-- Datenquelle: `GET /api/v1/transfermarket` (`limit`, `offset`, `snapshot_date`, `listed`).
+- Datenquelle: `GET /api/v1/transfermarket?listed=true` mit `limit` und `offset`.
 - Anzeige des aktuellen `snapshot_date` (aus Response) prominent im Seitenkopf ("Stand: TT.MM.JJJJ").
-- Tabelle: Spieler (Link zu Detail), Team, Position, Preis (`price_eur`, EUR-formatiert oder "-" falls `null`), `owner_name` (falls vorhanden), `listed`-Badge.
-- Hinweis-Banner (`EmptyState`), falls `items` leer ist bzw. `owner_name` grundsaetzlich `null` ist (siehe `data_model.md` 5: aktuell noch keine Befuellung durch die Ingest-Pipeline) -> Text: "Transfermarktdaten werden aktuell noch nicht befuellt." statt eines irrefuehrenden leeren Tabellenzustands.
+- Tabelle: Name (Link zur bestehenden Spielerdetailseite), Position, Club, Comunio-Team, Punkte, Marktwert und Angebotspreis, optional Besitzer. Marktwert und Punkte entsprechen der Spielerliste; der Angebotspreis kann abweichen.
+- Die Navigation laedt alle Seiten serverseitig. Ein leerer Snapshot wird von noch nicht vorhandenen Transfermarktdaten unterschieden.
+- Der Stand entspricht dem letzten erfolgreichen Ingest, nicht einer Live-Abfrage; zwischen zwei Laeufen kann sich der Comunio-Markt aendern.
 - Datenschutz-Hinweis: `owner_name` ist ein Comunio-Benutzername und damit personenbezogen (siehe `data_model.md` 5). Die fachliche Freigabe zur Anzeige liegt vor; die Spalte wird trotzdem hinter einem Feature-Flag (`NEXT_PUBLIC_SHOW_OWNER_NAME`, Standardwert `true`) gefuehrt, damit sie bei Bedarf jederzeit ohne Codeaenderung deaktiviert werden kann.
 
 ## 5. Responsives Verhalten

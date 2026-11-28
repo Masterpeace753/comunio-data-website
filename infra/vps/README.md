@@ -247,6 +247,14 @@ deployment:
    within the calendar windows documented in [data_model.md](../../data_model.md);
    missed windows cannot be backfilled from `lastPoints`. Update that calendar
    for schedule changes and before a new season.
+
+   For the transfer market, apply `007_transfermarket_capture.sql` with the
+   normal migration runner before starting the updated API and Ingest. Ensure
+   the Ingest role owns or can write `transfermarket_captures` and the API role
+   can SELECT it. Deploy the backend before the frontend. The first successful
+   live snapshot populates the market; no historical market data is backfilled.
+   The Comunio endpoint is undocumented, so verify a successful snapshot and
+   compare its results with the community market after deployment.
 9. Create host directories and files with an approved owner/mode plan:
    - each Ingest-readable file is owned by `root` and the numeric
      `APP_GID`, mode `0440`; the Ingest process runs with that primary GID;
