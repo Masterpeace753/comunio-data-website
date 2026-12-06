@@ -1,5 +1,12 @@
 # AWS deployment baseline
 
+> **Torn down on 2026-12-06:** All Comunio project resources in AWS were
+> removed, including RDS and its backups, ECS/API, schedule, CloudFront,
+> networking, ECR, Secrets Manager entries, and the versioned Terraform state.
+> The AWS account remains; this does not assert that unrelated account
+> resources or costs are absent. The instructions and status below describe the
+> former deployment only. The Terraform backend now uses local state.
+>
 > **Historical/optional alternative:** New features default to the Ubuntu/Linux
 > VPS documented in [infra/vps/README.md](../vps/README.md). Use these AWS
 > instructions only when a task explicitly requests AWS. Status statements
@@ -7,7 +14,8 @@
 > AWS deployment state.
 
 Infrastructure-Version: v0.5.4
-Dokumentationsstand: 2026-10-12
+Historischer Infrastrukturstand: 2026-10-12
+Abbaustatus: 2026-12-06
 
 ## AP-14.1: HTTPS CloudFront ingress
 
@@ -23,9 +31,9 @@ that header; it is never cached. The ALB is internal (private subnets) and is re
 VPC origin over HTTP inside AWS's network. Its security group allows TCP/80 only
 from the CloudFront-managed VPC-origin security group.
 
-The AP-14.1 configuration is deployed in production. Further Terraform changes
-still require review and an apply. Do not send session cookies, authorization
-headers, or other credentials to the legacy HTTP ALB endpoint.
+Historical note: AP-14.1 was deployed before the 2026-12-06 teardown. Do not
+send session cookies, authorization headers, or other credentials to the
+legacy HTTP ALB endpoint.
 
 For a new API deployment, provision these inputs:
 
@@ -47,19 +55,20 @@ CloudFront distributions have standard request/error/latency metrics in
 CloudWatch. The distribution uses `PriceClass_100`; CloudFront request and
 data-transfer charges can apply outside any eligible Free Tier quotas, and the
 ALB remains a separately billed resource.
-## API deployment status
+## Historical API deployment status
 
-AP-14.1 is deployed and active. The enabled CloudFront distribution
-`d3cp6i4ssmrz6o.cloudfront.net` forwards HTTPS requests through its VPC origin
-to the internal ALB. The `comunio-prod-api` ECS service runs one task
-(task-definition revision 5), and the RDS instance is available. The daily
-snapshot schedule (`cron(0 6 * * ? *)`) is enabled. On 2026-10-12, database
+As of 2026-10-12, AP-14.1 was deployed. The then-enabled CloudFront distribution
+`d3cp6i4ssmrz6o.cloudfront.net` forwarded HTTPS requests through its VPC origin
+to the internal ALB. The `comunio-prod-api` ECS service ran one task
+(task-definition revision 5), the RDS instance was available, and the daily
+snapshot schedule (`cron(0 6 * * ? *)`) was enabled. On that date, database
 migrations and a manual snapshot both completed successfully, and
 `https://d3cp6i4ssmrz6o.cloudfront.net/health/ready` and the deployed Vercel
 proxy at `/api/proxy/health/ready` both returned HTTP 200.
 
-Use the CloudFront hostname as the API base URL in the Vercel server-side proxy.
-Do not use the legacy ALB hostname for API requests or credentials.
+At that time, the CloudFront hostname was the API base URL in the Vercel
+server-side proxy. Do not use the legacy ALB hostname for API requests or
+credentials.
 
 The API requires both the AP-13.a proxy bearer token and the AP-14 login session.
 Configure the proxy token as
@@ -80,7 +89,7 @@ Historical endpoint checks from before AP-14 (not a current status check):
 - `/api/v1/players?limit=1` -> HTTP 200
 
 The endpoint above is not HTTPS and must not be used for authentication
-credentials. The current API endpoint is the HTTPS CloudFront hostname above.
+credentials. The former API endpoint was the HTTPS CloudFront hostname above.
 
 The earlier MVP used `assign_public_ip=true`, an HTTP listener, Vercel CORS for
 `https://comunio-data-website.vercel.app`, a mandatory proxy bearer token, and a

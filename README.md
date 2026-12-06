@@ -1,7 +1,7 @@
 # Comunio Data Website
 
 Release-Version: v0.6.1 (Authenticated API Go-live and Vercel Proxy Integration)
-Dokumentationsstand: 2026-11-08
+Dokumentationsstand: 2026-12-06
 
 ## Repository-Beschreibung
 
@@ -37,9 +37,12 @@ dass er auch das HTTPS-Compose-Overlay lädt; die Änderung ist auf dem VPS
 installiert und validiert. Der nächste Lauf soll bestätigen, dass dadurch die
 Compose-Warnung zu einem vermeintlich verwaisten Proxy entfällt.
 
-Der AWS-Ingest bleibt deaktiviert; AWS-Ressourcen bleiben für den
-kontrollierten Rückfall vorerst erhalten. Der AWS-API-Status wurde bei der
-Prüfung am 08.11. nicht live verifiziert. Monitoring, regelmäßige Backups und
+**AWS-Abbau (06.12.2026):** Die Comunio-Projektressourcen wurden im AWS-Konto
+vollständig entfernt, einschließlich RDS-Datenbank und Backups, ECS/API,
+Scheduler, CloudFront, Netzwerk, ECR, Secrets und Terraform-Remote-State. Das
+AWS-Konto selbst bleibt bestehen. Dieser Projektstatus bestätigt nicht, dass
+unabhängige Ressourcen oder Kosten im Konto ausgeschlossen sind. Der aktuelle
+Betrieb bleibt auf dem VPS. Monitoring, regelmäßige Backups und
 VPS-Speicherverschlüsselung sind weiterhin offene Betriebsaufgaben. Details:
 [Migrationsplan](docs/migration/00-gesamtplan.md) und
 [VPS-Validierungsbericht](infra/vps/validation-report-2026-11-07.md).
