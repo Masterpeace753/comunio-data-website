@@ -31,7 +31,7 @@ describe("PlayerTable", () => {
     }]}/>);
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent))
       .toEqual(["Name", "Position", "Club", "Team", "Punkte", "Marktwert", "Angebotspreis"]);
-    expect(screen.getByRole("link", { name: "Testspieler" })).toHaveAttribute("href", "/spieler/7");
+    expect(screen.getByRole("link", { name: "Testspieler" })).toHaveAttribute("href", "/spieler/7?from=transfermarkt");
     expect(screen.getByText("FC Test")).toBeInTheDocument();
     expect(screen.getByText("0")).toBeInTheDocument();
     expect(screen.queryByText("Computer")).not.toBeInTheDocument();

@@ -55,7 +55,7 @@ def main() -> None:
     except secrets_client.exceptions.ResourceNotFoundException:
         secret_id = secrets_client.create_secret(Name=api_secret_name, Description="Read-only DATABASE_URL for the Comunio API")["ARN"]
     secrets_client.put_secret_value(SecretId=secret_id, SecretString=api_dsn)
-    print(f"Provisioned read-only database role {role_name} and updated secret {api_secret_name}.")
+    print(f"Provisioned read-only database role {role_name}.")
 
 
 if __name__ == "__main__":

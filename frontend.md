@@ -150,9 +150,10 @@ Ziel: schneller Ueberblick, angelehnt an das Referenzdesign (KPI-Kacheln oben, z
 - Haupt-Chart: Recharts Line-/Area-Chart ueber `snapshot_date` vs. `value_eur`; Tooltip zeigt zusaetzlich `previous_value_eur`, `delta_previous_day_eur`, `percent_delta_previous_day` aus dem jeweiligen Datenpunkt.
 - Sekundaerblock "Seit Erstsichtung": zeigt `first_snapshot_date`, `first_value_eur`, `delta_first_eur`, `percent_delta_first` des neuesten Punkts als eigene KPI-Kachel.
 - Unter der Marktwertentwicklung zeigt ein Balkendiagramm die erfassten Spieltagspunkte; die begleitende Liste unterscheidet explizit `0` von `unbekannt`. Gesamtpunkte kommen direkt aus Comunio und sind nicht die Summe der moeglicherweise unvollstaendigen Historie.
+- Der Zurueck-Link fuehrt bei `from=transfermarkt` zum Transfermarkt, ansonsten zur Spielerliste. Die Transfermarkttabelle setzt diesen Parameter in ihren Spielerlinks.
 - Die Comunio-Spielerliste liefert `points` und `lastPoints`; eine Stichprobe von Kane und Nusa bestaetigt Gesamtpunkte und Punkte des letzten Spieltags. Die Zuordnung von `lastPoints` zu Spieltagen erfolgt anhand des hinterlegten Kalenders und ist eine Naeherung, keine von Comunio mitgelieferte Spieltagskennung. Grenzen und Pflege stehen in [data_model.md](data_model.md).
 - Nullable-Felder werden explizit als "keine Vergleichsdaten" (z. B. `-` oder ausgegrauter Text) dargestellt, nie als `0`, gemaess der Backend-Regel in `data_model.md` Abschnitt 4.
-- Fehlerzustand: 404 vom Backend -> eigener `ErrorState` mit Link zurueck zur Spielerliste.
+- Fehlerzustand: Bei einem nicht gefundenen Spieler oder API-Fehler erscheint ein `ErrorState` mit Link zur Startseite.
 
 ### 4.4 Teamliste (`/teams`)
 
