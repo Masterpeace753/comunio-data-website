@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { ArrowLeft, CalendarDays } from "lucide-react";
 import { getPlayer, getPlayerHistory, getPlayerPoints } from "@/lib/api/players";
 import type { PlayerDetail, PlayerHistoryResponse, PlayerPointsResponse } from "@/lib/api/types";
@@ -12,8 +12,9 @@ import { TrendBadge } from "@/components/shared/TrendBadge";
 import { MarketChart } from "@/components/charts/MarketChart";
 import { PointsChart } from "@/components/charts/PointsChart";
 
-export default function PlayerDetailPage() {
+function PlayerDetailContent() {
   const { id } = useParams<{ id: string }>();
+  const fromTransfermarket = useSearchParams().get("from") === "transfermarkt";
   const [player, setPlayer] = useState<PlayerDetail>();
   const [history, setHistory] = useState<PlayerHistoryResponse>();
   const [points, setPoints] = useState<PlayerPointsResponse>();
@@ -38,7 +39,7 @@ export default function PlayerDetailPage() {
   const latest = history.items[0];
 
   return <>
-    <Link href="/spieler" className="mb-8 inline-flex items-center gap-2 text-sm text-secondary hover:text-accent"><ArrowLeft size={16}/> Zur Spielerliste</Link>
+    <Link href={fromTransfermarket ? "/transfermarkt" : "/spieler"} className="mb-8 inline-flex items-center gap-2 text-sm text-secondary hover:text-accent"><ArrowLeft size={16}/>{fromTransfermarket ? "Zum Transfermarkt" : "Zur Spielerliste"}</Link>
     <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
       <div><p className="eyebrow">Spielerprofil · {player.position}</p><h1 className="mt-2 text-4xl font-bold">{player.name}</h1><p className="mt-2 text-secondary">{player.team_name ?? "Ohne Team"}</p></div>
       <div className="grid gap-4 text-left sm:grid-cols-2 md:text-right">
@@ -70,4 +71,8 @@ export default function PlayerDetailPage() {
       </section>
     </div>
   </>;
+}
+
+export default function PlayerDetailPage() {
+  return <Suspense fallback={<><Skeleton className="h-10 w-64"/><Skeleton className="mt-8 h-96 w-full"/></>}><PlayerDetailContent/></Suspense>;
 }

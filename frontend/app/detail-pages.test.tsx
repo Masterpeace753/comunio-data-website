@@ -5,6 +5,8 @@ import PlayerDetailPage from "./spieler/[id]/page";
 
 const mocks = vi.hoisted(() => ({
   useParams: vi.fn(),
+  useSearchParams: vi.fn(),
+  params: new URLSearchParams(),
   getTeam: vi.fn(),
   getPlayers: vi.fn(),
   getPlayer: vi.fn(),
@@ -12,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   getPlayerPoints: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({ useParams: mocks.useParams }));
+vi.mock("next/navigation", () => ({ useParams: mocks.useParams, useSearchParams: mocks.useSearchParams }));
 vi.mock("@/lib/api/teams", () => ({ getTeam: mocks.getTeam }));
 vi.mock("@/lib/api/players", () => ({
   getPlayers: mocks.getPlayers,
@@ -27,6 +29,8 @@ vi.mock("@/components/charts/PointsChart", () => ({ PointsChart: () => <div>Punk
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.useParams.mockReturnValue({ id: "42" });
+  mocks.params = new URLSearchParams();
+  mocks.useSearchParams.mockImplementation(() => mocks.params);
 });
 afterEach(cleanup);
 
@@ -57,12 +61,15 @@ describe("dynamic detail routes", () => {
     expect(screen.getByText("0")).toBeInTheDocument();
     expect(screen.getByText("5")).toBeInTheDocument();
     expect(screen.getByText("Punktediagramm")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Zur Spielerliste" })).toHaveAttribute("href", "/spieler");
     expect(mocks.getPlayer).toHaveBeenCalledWith("42");
     expect(mocks.getPlayerHistory).toHaveBeenCalledWith("42", { limit: 90 });
     expect(mocks.getPlayerPoints).toHaveBeenCalledWith("42");
 
     mocks.useParams.mockReturnValue({ id: "43" });
+    mocks.params = new URLSearchParams("from=transfermarkt");
     page.rerender(<PlayerDetailPage />);
+    expect(screen.getByRole("link", { name: "Zum Transfermarkt" })).toHaveAttribute("href", "/transfermarkt");
     await waitFor(() => expect(mocks.getPlayer).toHaveBeenCalledWith("43"));
     expect(mocks.getPlayerHistory).toHaveBeenCalledWith("43", { limit: 90 });
   });

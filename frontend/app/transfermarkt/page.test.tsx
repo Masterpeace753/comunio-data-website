@@ -33,7 +33,7 @@ it("renders a listed player and follows pagination", async () => {
     snapshot_date: "2026-01-02", limit: 25, offset: 0, total: 26,
   });
   render(<TransfermarketPage/>);
-  expect(await screen.findByRole("link", { name: "Testspieler" })).toHaveAttribute("href", "/spieler/7");
+  expect(await screen.findByRole("link", { name: "Testspieler" })).toHaveAttribute("href", "/spieler/7?from=transfermarkt");
   expect(screen.getByText("FC Test")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Weiter" })).toHaveAttribute("href", "/transfermarkt?offset=25");
 });
